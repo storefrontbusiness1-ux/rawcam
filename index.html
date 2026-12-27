@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Rawcam</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rawcam">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0b0b0c;color:#f4f2ee;font:600 15px/1.4 -apple-system,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:#242427;border:0;border-radius:22px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.35}
+.on{background:#ffd23f;color:#111}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#top{display:flex;gap:8px;padding:8px 12px;align-items:center}
+#clock{margin-left:auto;color:#ff5a3c;font-variant-numeric:tabular-nums}
+#stage{flex:1;min-height:0;position:relative;touch-action:none}
+#v{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#v.mirror{transform:scaleX(-1)}
+#grid{position:absolute;pointer-events:none;background:linear-gradient(#fff8,#fff8) 33.33% 0/1px 100%,linear-gradient(#fff8,#fff8) 66.66% 0/1px 100%,linear-gradient(#fff8,#fff8) 0 33.33%/100% 1px,linear-gradient(#fff8,#fff8) 0 66.66%/100% 1px;background-repeat:no-repeat}
+#blink{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#msg{position:absolute;left:16px;right:16px;bottom:12px;text-align:center;pointer-events:none}
+#msg span{display:inline-block;background:#000c;border-radius:12px;padding:8px 14px}
+#msg span:empty{display:none}
+#lenses{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+#lenses button{flex:none;font-size:13px}
+#zoomRow{padding:4px 24px;display:flex;gap:12px;align-items:center}
+#zoom{flex:1;height:36px;accent-color:#ffd23f}
+#modes{display:flex;justify-content:center;gap:8px;padding:4px}
+#bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 24px 16px}
+#roll{width:56px;height:56px;padding:0;border-radius:12px;background:#242427 center/cover;font-size:13px}
+#flip{justify-self:end}
+#shut{width:78px;height:78px;border-radius:50%;padding:0;background:#ff5a3c;border:5px solid #0b0b0c;box-shadow:0 0 0 4px #f4f2ee}
+#shut:active{transform:scale(.94)}
+#shut.rec{border-radius:24px}
+#start,#view{position:fixed;inset:0;background:#0b0b0c;display:flex;flex-direction:column;z-index:2;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+#start{justify-content:flex-end;background:#ff5a3c;color:#140400}
+#start i{position:absolute;width:120vw;height:120vw;max-width:70vh;max-height:70vh;border-radius:50%;top:-12vh;right:-24vw;background:radial-gradient(circle,#140400 0 24%,#ffd23f 24.3% 34%,#140400 34.3% 58%,#f4f2ee 58.3% 62%,#140400 62.3%)}
+#start h1{font-size:48px;line-height:1.05;margin:0 0 8px;position:relative}
+#start p{margin:0 0 16px;font-weight:500;font-size:16px;max-width:34em}
+#go{background:#140400;color:#fff;min-height:56px;border-radius:28px;font-size:17px}
+#view{gap:12px;z-index:3}
+#media{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#media>*{max-width:100%;max-height:100%}
+#strip{display:flex;gap:6px;overflow-x:auto;flex:none}
+#strip button{flex:none;width:56px;height:56px;border-radius:8px;padding:0;background:#242427 center/cover;font-size:12px}
+#strip .cur{box-shadow:inset 0 0 0 3px #ffd23f}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .grow{flex:1}
+#note{margin:0;font-weight:500;min-height:1.4em}
+@media(orientation:landscape) and (max-height:500px){#app{padding-bottom:0}#bar{padding:4px 24px 8px}#shut{width:58px;height:58px}#modes{position:absolute;bottom:20px;left:110px}}
+@media(prefers-reduced-motion:reduce){#shut:active{transform:none}}
+</style></head><body>
+<div id="app">
+ <div id="top"><button id="torch" aria-pressed="false" disabled>Light</button><button id="gridBtn" aria-pressed="false">Grid</button><span id="clock" hidden>0:00</span></div>
+ <div id="stage"><video id="v" autoplay muted playsinline></video><div id="grid" hidden></div><div id="blink"></div><div id="msg" role="status"><span id="msgText"></span></div></div>
+ <div id="zoomRow" hidden><input id="zoom" type="range" aria-label="Zoom"><span id="zoomVal"></span></div>
+ <div id="lenses" hidden></div>
+ <div id="modes"><button id="mPhoto" class="on">Photo</button><button id="mVideo">Video</button></div>
+ <div id="bar"><button id="roll" aria-label="Open shots"></button><button id="shut" aria-label="Take photo"></button><button id="flip">Flip</button></div>
+</div>
+<div id="start"><i></i><h1>Rawcam</h1><p id="hint"></p><button id="go">Turn on camera</button></div>
+<div id="view" hidden>
+ <div class="row"><button id="back">Back to camera</button><button id="saveAll">Save all</button></div>
+ <div id="media"></div><div id="strip"></div><p id="note" role="status"></p>
+ <div class="row"><button id="save" class="on grow">Save to Photos</button><button id="del">Delete</button></div>
+</div>
+<script>
+const $ = id => document.getElementById(id), v = $('v');
+let stream = null, facing = 'environment', deviceId = null, mode = 'photo', torchOn = false;
+let rec = null, recTimer = 0, wake = null, run = 0, started = false, busy = false, shots = [], cur = 0, mediaUrl = '';
+
+function say(t, ms = 3500) { $('msgText').textContent = t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => $('msgText').textContent = '', ms); }
+
+// ---- storage: shots stay in this device's browser until deleted
+let dbp;
+const openDb = () => dbp ||= new Promise((ok, no) => {
+  const r = indexedDB.open('rawcam', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('shots', { keyPath: 'id' });
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+async function store(kind, fn) {
+  const d = await openDb();
+  return new Promise((ok, no) => { const t = d.transaction('shots', kind), q = fn(t.objectStore('shots')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); });
+}
+async function addShot(blob, ext, thumb) {
+  const now = new Date(), p = n => String(n).padStart(2, '0');
+  const s = { id: Date.now() + Math.random(), type: blob.type, thumb, name: `rawcam-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}-${now.getMilliseconds()}.${ext}` };
+  // ArrayBuffer rather than Blob: iOS has lost Blobs stored in IndexedDB
+  s.buf = await blob.arrayBuffer();
+  shots.unshift({ ...s, buf: null, file: new File([blob], s.name, { type: s.type }) });
+  drawRoll();
+  try { await store('readwrite', o => o.put(s)); } catch { say('Storage is full. Save this shot now or it will be lost.', 6000); }
+}
+function drawRoll() { $('roll').style.backgroundImage = shots[0] ? `url(${shots[0].thumb})` : ''; $('roll').textContent = shots.length ? '' : 'Shots'; }
+
+// ---- camera
+function stopStream() { stream?.getTracks().forEach(t => t.stop()); stream = null; v.srcObject = null; torchOn = false; }
+async function start() {
+  const me = ++run;
+  stopStream(); paintTorch(false);
+  if (!navigator.mediaDevices?.getUserMedia) return fail({ name: 'Insecure' });
+  const size = mode === 'photo' ? { width: { ideal: 4032 }, height: { ideal: 3024 } } : { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+  const video = { ...size, ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: facing } }) };
+  let s;
+  try {
+    try { s = await navigator.mediaDevices.getUserMedia({ video, audio: mode === 'video' }); }
+    catch (e) {
+      if (mode !== 'video' || me !== run) throw e;
+      s = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+      say('Microphone is off, so video will have no sound.', 5000);
+    }
+  } catch (e) { if (me === run) fail(e); return; }
+  if (me !== run) { s.getTracks().forEach(t => t.stop()); return; }
+  stream = s; v.srcObject = s; started = true; $('start').hidden = true;
+  v.play().catch(() => {});
+  const t = s.getVideoTracks()[0], set = t.getSettings();
+  if (set.facingMode) facing = set.facingMode;
+  v.classList.toggle('mirror', facing === 'user');
+  t.onended = () => { if (stream === s && !document.hidden) say('Camera stopped. Tap Flip to restart it.', 0); };
+  const ready = () => { if (stream === s) controls(t); };
+  ready(); v.onloadedmetadata = () => { ready(); placeGrid(); };
+  lenses(set.deviceId); keepAwake();
+}
+function fail(e) {
+  const m = { NotAllowedError: 'Camera access is off. On iPhone, open Settings, Apps, Safari, Camera and choose Allow, then try again.', NotFoundError: 'No camera was found on this device.', NotReadableError: 'Another app is using the camera. Close it and try again.', Insecure: 'The camera only works on an https:// address. Open this page from its web host.' }[e.name] || 'The camera would not start. Try again.';
+  if (deviceId && e.name === 'OverconstrainedError') { deviceId = null; return start(); }
+  $('start').hidden = false; $('hint').textContent = m; $('go').textContent = 'Try again';
+}
+const caps = t => t?.getCapabilities?.() || {};
+function controls(t) {
+  const c = caps(t);
+  $('torch').disabled = !(c.torch === true || Array.isArray(c.torch) && c.torch.includes(true));
+  const z = c.zoom; $('zoomRow').hidden = !(z && z.max > z.min);
+  if (z) { $('zoom').min = z.min; $('zoom').max = Math.min(z.max, 10); $('zoom').step = z.step || .1; $('zoom').value = t.getSettings().zoom || 1; zoomText(); }
+}
+const zoomText = () => $('zoomVal').textContent = (+$('zoom').value).toFixed(1) + '×';
+const applyZoom = () => { zoomText(); stream?.getVideoTracks()[0].applyConstraints({ advanced: [{ zoom: +$('zoom').value }] }).catch(() => {}); };
+$('zoom').oninput = applyZoom;
+let pinch = 0;
+const gap = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+$('stage').addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = gap(e) / (+$('zoom').value || 1); });
+$('stage').addEventListener('touchmove', e => { if (e.touches.length === 2 && !$('zoomRow').hidden) { $('zoom').value = gap(e) / pinch; applyZoom(); } });
+
+async function lenses(active) {
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label);
+  $('lenses').hidden = all.length < 3;
+  $('lenses').replaceChildren(...all.map(d => {
+    const b = document.createElement('button'); b.textContent = d.label.replace(/ camera$/i, '');
+    b.className = d.deviceId === active ? 'on' : ''; b.disabled = !!rec;
+    b.onclick = () => { deviceId = d.deviceId; start(); }; return b;
+  }));
+}
+function paintTorch(on) { torchOn = on; $('torch').classList.toggle('on', on); $('torch').setAttribute('aria-pressed', on); }
+$('torch').onclick = async () => {
+  const t = stream?.getVideoTracks()[0], want = !torchOn; if (!t) return;
+  try { await t.applyConstraints({ advanced: [{ torch: want }] }); paintTorch(want); }
+  catch { say('This lens cannot turn on the light. Try another rear lens.'); }
+};
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; deviceId = null; start(); };
+function placeGrid() {
+  const W = $('stage').clientWidth, H = $('stage').clientHeight, k = Math.min(W / v.videoWidth, H / v.videoHeight) || 0, w = v.videoWidth * k, h = v.videoHeight * k;
+  Object.assign($('grid').style, { width: w + 'px', height: h + 'px', left: (W - w) / 2 + 'px', top: (H - h) / 2 + 'px' });
+}
+v.onresize = placeGrid; new ResizeObserver(placeGrid).observe($('stage'));
+$('gridBtn').onclick = () => { const g = $('grid'); g.hidden = !g.hidden; $('gridBtn').classList.toggle('on', !g.hidden); $('gridBtn').setAttribute('aria-pressed', !g.hidden); };
+function setMode(m) { if (rec || m === mode) return; mode = m; $('mPhoto').classList.toggle('on', m === 'photo'); $('mVideo').classList.toggle('on', m === 'video'); $('shut').setAttribute('aria-label', m === 'photo' ? 'Take photo' : 'Start recording'); start(); }
+$('mPhoto').onclick = () => setMode('photo'); $('mVideo').onclick = () => setMode('video');
+
+// ---- capture
+function grab(max) {
+  const k = max ? Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)) : 1, c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c;
+}
+const thumb = () => grab(160).toDataURL('image/jpeg', .7);
+async function photo() {
+  if (busy) return; busy = true;
+  try {
+    $('blink').animate([{ opacity: 1 }, { opacity: 0 }], 160);
+    const th = thumb(), c = grab(), size = `${c.width} × ${c.height}`;
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .95));
+    c.width = c.height = 0; // frees memory on iOS
+    if (!blob) throw 0;
+    await addShot(blob, 'jpg', th); if (!$('msgText').textContent) say(size, 1200);
+  } catch { say('That photo failed. Try again.'); } finally { busy = false; }
+}
+function lock(on) { for (const b of [$('flip'), $('mPhoto'), $('mVideo'), $('roll'), ...$('lenses').children]) b.disabled = on; $('shut').classList.toggle('rec', on); $('clock').hidden = !on; $('shut').setAttribute('aria-label', on ? 'Stop recording' : 'Start recording'); }
+function record() {
+  if (rec) return rec.state !== 'inactive' && rec.stop();
+  if (!window.MediaRecorder) return say('This browser cannot record video.');
+  const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)), parts = [], th = thumb(), t0 = Date.now();
+  let r; try { r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }); r.ondataavailable = e => e.data.size && parts.push(e.data);
+    r.onstop = () => { clearInterval(recTimer); rec = null; lock(false); const mt = (r.mimeType || type).split(';')[0]; if (parts.length) addShot(new Blob(parts, { type: mt }), mt.includes('mp4') ? 'mp4' : 'webm', th); };
+    r.start(1000); } catch { return say('Recording would not start.'); }
+  rec = r; lock(true);
+  const tick = () => { const s = (Date.now() - t0) / 1000 | 0; $('clock').textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }; tick(); recTimer = setInterval(tick, 500);
+}
+$('shut').onclick = () => { if (!stream || !v.videoWidth) return say('Camera is still starting.'); mode === 'photo' ? photo() : record(); };
+
+// ---- viewer and saving
+function show(i) {
+  cur = Math.max(0, Math.min(i, shots.length - 1)); const s = shots[cur]; URL.revokeObjectURL(mediaUrl);
+  if (!s) return closeView();
+  mediaUrl = URL.createObjectURL(s.file);
+  const m = document.createElement(s.type.startsWith('video') ? 'video' : 'img'); if (m.tagName === 'VIDEO') { m.controls = m.playsInline = true; } else m.alt = 'Selected shot'; m.src = mediaUrl;
+  $('media').replaceChildren(m);
+  $('strip').replaceChildren(...shots.map((x, n) => { const b = document.createElement('button'); b.style.backgroundImage = `url(${x.thumb})`; b.textContent = x.type.startsWith('video') ? '▶' : ''; b.setAttribute('aria-label', 'Shot ' + (n + 1)); b.className = n === cur ? 'cur' : ''; b.onclick = () => show(n); return b; }));
+  $('saveAll').hidden = shots.length < 2; resetDel();
+}
+function closeView() { $('view').hidden = true; $('media').replaceChildren(); start(); }
+$('roll').onclick = () => { if (!shots.length) return say('Take a photo first.'); run++; stopStream(); $('view').hidden = false; $('note').textContent = ''; show(0); };
+$('back').onclick = closeView;
+async function save(files) {
+  // Must run straight from the tap: iOS refuses a share sheet opened later
+  if (navigator.canShare?.({ files })) {
+    $('note').textContent = files.length > 1 ? `Choose “Save ${files.length} Items” in the sheet.` : `Choose “Save ${files[0].type.startsWith('video') ? 'Video' : 'Image'}” in the sheet.`;
+    try { await navigator.share({ files }); $('note').textContent = 'Done. Your copy stays here until you delete it.'; }
+    catch (e) { $('note').textContent = e.name === 'AbortError' ? 'Not saved.' : 'Sharing failed. Try fewer shots at once.'; }
+  } else for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); $('note').textContent = 'Downloaded.'; }
+}
+$('save').onclick = () => save([shots[cur].file]);
+$('saveAll').onclick = () => save(shots.map(s => s.file));
+function resetDel() { $('del').textContent = 'Delete'; $('del').dataset.sure = ''; }
+$('del').onclick = async () => {
+  if (!$('del').dataset.sure) { $('del').dataset.sure = 1; $('del').textContent = 'Tap again to delete'; return; }
+  const s = shots[cur]; try { await store('readwrite', o => o.delete(s.id)); } catch { $('note').textContent = 'Could not delete that shot.'; return resetDel(); }
+  shots.splice(cur, 1); drawRoll(); show(cur);
+};
+
+// ---- lifecycle
+async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => {
+  if (!started) return;
+  if (document.hidden) { if (rec && rec.state !== 'inactive') rec.stop(); run++; stopStream(); paintTorch(false); }
+  else if ($('view').hidden) start();
+});
+$('go').onclick = start;
+const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+$('hint').textContent = installed ? 'Tap to start.' : 'To add it as an app on iPhone, tap Share in Safari, then Add to Home Screen.';
+drawRoll();
+store('readonly', o => o.getAll()).then(a => { const have = new Set(shots.map(s => s.id)); shots.push(...a.filter(s => !have.has(s.id)).reverse().map(({ buf, ...s }) => ({ ...s, file: new File([buf], s.name, { type: s.type }) }))); drawRoll(); }).catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
+if (installed) start();
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>
