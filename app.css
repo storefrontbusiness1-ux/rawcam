@@ -36,6 +36,8 @@ svg .f{fill:currentColor}
 #tray label{display:flex;gap:12px;align-items:center;margin-top:10px}#tray input{flex:1;height:40px;accent-color:var(--sun)}
 
 #bottom{position:absolute;left:0;right:0;bottom:0;padding:0 26px calc(var(--b) + 8px)}
+/* taps between the controls reach the picture, so double-tap to flip works there too */
+#top,#bottom,#bar{pointer-events:none}#top button,#bottom button{pointer-events:auto}
 #msg{width:fit-content;max-width:100%;margin:0 auto 10px;background:#000c;border-radius:14px;padding:8px 14px;text-align:center}
 #msg:empty{display:none}
 #zooms{display:flex;gap:4px;width:fit-content;margin:0 auto 14px;background:var(--glass);border-radius:26px;padding:4px}
