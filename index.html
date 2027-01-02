@@ -11,47 +11,56 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head><body>
 <div id="app">
- <div id="stage"><div id="frame"><video id="v" autoplay muted playsinline></video><div id="grid" hidden></div><div id="blink"></div></div></div>
+ <div id="stage"><div id="frame"><video id="v" autoplay muted playsinline></video><canvas id="hold"></canvas><div id="grid" hidden></div></div></div>
  <div id="count" hidden></div>
  <div id="top">
-  <button class="ic" id="bFlash" data-tray="flash" aria-label="Flash"></button>
-  <button class="ic" id="bRing" data-tray="ring" aria-label="Selfie ring light"></button>
+  <div class="grp"><button id="bFlash" data-tray="flash" aria-label="Flash"></button><button id="bTimer" data-tray="timer" aria-label="Timer"></button></div>
   <span id="clock" hidden>0:00</span>
-  <button class="ic" id="bTimer" data-tray="timer" aria-label="Timer"></button>
-  <button class="ic" id="bMore" data-tray="more" aria-label="Frame and settings"></button>
+  <div class="grp"><button id="bRing" data-tray="ring" aria-label="Selfie ring light"></button><button id="bLook" data-tray="look" aria-label="Looks and brightness"></button><button id="bMore" data-tray="more" aria-label="Settings"></button></div>
  </div>
  <div id="tray" hidden></div>
  <div id="bottom">
   <div id="msg" role="status"></div>
-  <div id="zooms" aria-label="Zoom"></div>
+  <div id="sun" hidden></div>
+  <div id="zooms" class="seg" aria-label="Zoom"><i></i></div>
   <div id="bar">
-   <button id="roll" aria-label="Open library"></button>
+   <div><button id="roll" aria-label="Open library"></button><button id="still" class="rnd" aria-label="Take a photo while filming" hidden></button></div>
    <button id="shut" aria-label="Take photo"><i></i></button>
-   <button id="flip" class="ic big" aria-label="Flip camera"></button>
+   <button id="flip" class="rnd" aria-label="Flip camera"></button>
   </div>
-  <div id="modes"><button id="mPhoto">Photo</button><button id="mVideo">Video</button></div>
+  <div id="foot"><div id="modes" class="seg"><i></i><button id="mPhoto">Photo</button><button id="mVideo">Video</button></div><button id="pause" hidden></button></div>
  </div>
 </div>
-<div id="flashScreen" hidden></div>
+<div id="flashScreen" hidden></div><div id="shutter"></div>
 
 <div id="start"><div class="hoop"></div><h1>Rawcam</h1><p id="hint"></p><button id="go">Turn on camera</button></div>
 
 <div id="lib" class="page" hidden>
- <header><button class="ic" id="libBack" aria-label="Back to camera"></button><div><h2>Library</h2><small id="libInfo"></small></div><button id="selBtn">Select</button></header>
+ <header><button class="rnd" id="libBack" aria-label="Back to camera"></button><div><h2>Library</h2><small id="libInfo"></small></div><button class="rnd" id="dense" aria-label="Change grid size"></button><button class="rnd" id="selBtn" aria-label="Select"></button></header>
  <div id="chips"></div>
  <div id="cells"></div>
  <div class="acts" id="libActs" hidden></div>
 </div>
 
 <div id="view" class="page" hidden>
- <header><button class="ic" id="viewBack" aria-label="Back to library"></button><div><h2 id="vDate"></h2><small id="vPos"></small></div><button class="ic" id="infoBtn" aria-label="Details"></button></header>
+ <header><button class="rnd" id="viewBack" aria-label="Back to library"></button><div><h2 id="vDate"></h2><small id="vPos"></small></div><button class="rnd" id="infoBtn" aria-label="Details"></button></header>
  <div id="media"></div>
  <dl id="info" hidden></dl>
  <div class="acts" id="viewActs"></div>
 </div>
+
+<div id="edit" class="page" hidden>
+ <header><button class="rnd" id="edClose" aria-label="Close without saving"></button><div><h2>Edit</h2></div><button class="rnd" id="edReset" aria-label="Undo all changes"></button><button id="edSave">Save copy</button></header>
+ <div id="edStage"><canvas id="edCanvas"></canvas></div>
+ <div id="edTools"></div>
+ <div class="acts" id="edTabs"></div>
+</div>
 <div id="toast" role="status"></div>
+<script src="looks.js"></script>
 <script src="app.js"></script>
+<script src="library.js"></script>
 </body></html>
